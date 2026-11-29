@@ -117,7 +117,8 @@
 
 .carrusel-actividad.dos-fotos .foto-item.grande{
   width: 60%;
-  max-width: 350px;
+  max-width: 330px;
+  height: 100%;
   aspect-ratio: 4 / 5;
 }
 

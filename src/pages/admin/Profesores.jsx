@@ -13,6 +13,8 @@ export default function Profesores() {
   const [profes, setProfes] = useState([]);
   const [disciplinas, setDisciplinas] = useState([]);
   const [filtroDisciplina, setFiltroDisciplina] = useState("");
+  const [filtroApto, setFiltroApto] = useState("");
+  const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
 
 
@@ -100,9 +102,19 @@ export default function Profesores() {
     return <span className="badge bg-secondary">Rescindido</span>;
   };
 
-  const profesFiltrados = profes.filter((a) =>
-    !filtroDisciplina || (a.disciplinas && a.disciplinas.includes(filtroDisciplina))
-  );
+  const profesFiltrados = profes.filter((a) => {
+    const texto = busqueda.trim().toLowerCase();
+    const cumpleBusqueda = !texto ||
+      a.nomap_p?.toLowerCase().includes(texto) ||
+      String(a.dni_u ?? "").includes(texto);
+
+    const cumpleDisciplina = !filtroDisciplina ||
+      (a.disciplinas && a.disciplinas.includes(filtroDisciplina));
+
+    const cumpleApto = !filtroApto || a.estado_ficha_medica === filtroApto;
+
+    return cumpleBusqueda && cumpleDisciplina && cumpleApto;
+  });
 
   const inicio = (paginaActual - 1) * filasPorPagina;
   const profesPagina = profesFiltrados.slice(inicio, inicio + filasPorPagina);
@@ -125,6 +137,16 @@ export default function Profesores() {
         <div className="card-body">
           <div className="row g-2">
             <div className="col-md-3">
+               <label className="form-label">Buscar</label>
+              <input
+                type="text"
+                className="form-control form-control-sm"
+                placeholder="Por nombre o DNI..."
+                value={busqueda}
+                onChange={(e) => { setBusqueda(e.target.value); setPaginaActual(1); }}
+              />
+            </div>
+            <div className="col-md-3">
               <label className="form-label">Disciplina</label>
               <select
                 className="form-control form-control-sm"
@@ -137,12 +159,25 @@ export default function Profesores() {
                 ))}
               </select>
             </div>
+            <div className="col-md-3">
+              <label className="form-label">Apto médico</label>
+              <select
+                className="form-control form-control-sm"
+                value={filtroApto}
+                onChange={(e) => { setFiltroApto(e.target.value); setPaginaActual(1); }}
+              >
+                <option value="">-- Todos --</option>
+                <option value="vigente">Vigente</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="vencido">Vencido</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
 
       {/* TABLA */}
-      <div className="table-responsive">
+      <div className="table-responsive badges-normal">
         <table className="table table-hover align-middle">
           <thead className="table-light">
             <tr>
@@ -169,7 +204,7 @@ export default function Profesores() {
                 const esActivo = a.activo_p !== false;
                 return (
                   <tr key={a.id_profesor || a.id}>
-                    <td className="fw-bold">{a.nomap_p || a.nombre || '-'}</td>
+                    <td>{a.nomap_p || a.nombre || '-'}</td>
                     <td>{a.dni_u || '-'}</td>
                     <td>{a.disciplinas?.length ? a.disciplinas.join(', ') : '-'}</td>
                     <td className="text-center">{estadoBadge(a)}</td>
@@ -199,13 +234,13 @@ export default function Profesores() {
                           <i className="ri-eye-line"></i>
                         </button>
 
-                        <button
+                         {/*<button
                           className="btn btn-outline-secondary"
                           onClick={() => navigate(`/admin/profesores/${a.id_profesor || a.id}/editar`)}
                           title="Editar profesor"
                         >
                           <i className="ri-pencil-fill"></i>
-                        </button>
+                        </button>*/}
 
                         {esActivo ? (
                           <button

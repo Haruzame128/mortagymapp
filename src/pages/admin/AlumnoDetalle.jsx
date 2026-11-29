@@ -170,6 +170,14 @@ export default function AlumnoDetalle() {
 
   if (!alumno) return null;
 
+  // Solo se muestran los 3 registros más recientes de cada historial.
+  const ultimosPagos = [...(alumno.historial || [])]
+    .sort((a, b) => new Date(b.fecha_s) - new Date(a.fecha_s) || b.id_suscripcion - a.id_suscripcion)
+    .slice(0, 3);
+  const ultimosIngresos = [...ingresos]
+    .sort((a, b) => new Date(b.fecha_hora) - new Date(a.fecha_hora) || b.id_asistencia - a.id_asistencia)
+    .slice(0, 3);
+
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -395,7 +403,7 @@ export default function AlumnoDetalle() {
                   </tr>
                 </thead>
                 <tbody>
-                  {alumno.historial.map((h) => (
+                  {ultimosPagos.map((h) => (
                     <tr key={h.id_suscripcion}>
                       <td>{new Date(h.fecha_s).toLocaleDateString("es-AR")}</td>
                       <td>{h.nombre_d}</td>
@@ -439,7 +447,7 @@ export default function AlumnoDetalle() {
                   </tr>
                 </thead>
                 <tbody>
-                  {ingresos.map((i) => (
+                  {ultimosIngresos.map((i) => (
                     <tr key={i.id_asistencia}>
                       <td>{new Date(i.fecha_hora).toLocaleString("es-AR")}</td>
                       <td className="text-center">

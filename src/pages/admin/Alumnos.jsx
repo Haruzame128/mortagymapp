@@ -188,17 +188,19 @@ export default function Alumnos() {
       {/* BUSCADOR Y FILTROS */}
       <div className="card admin-card mb-4">
         <div className="card-body">
-          <div className="mb-3">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Buscar por nombre o DNI..."
-              value={busqueda}
-              onChange={e => { setBusqueda(e.target.value); setPaginaActual(1); }}
-            />
-          </div>
+          
 
           <div className="row g-2">
+            <div className="col-md-3">
+              <label className="form-label">Buscar</label>
+              <input
+                type="text"
+                className="form-control form-control-sm"
+                placeholder="Por nombre o DNI..."
+                value={busqueda}
+                onChange={e => { setBusqueda(e.target.value); setPaginaActual(1); }}
+              />
+            </div>
             <div className="col-md-2">
               <label className="form-label">Disciplina</label>
               <select
@@ -287,7 +289,7 @@ export default function Alumnos() {
           <div className="spinner-border text-secondary" role="status" />
         </div>
       ) : (
-        <div className="table-responsive">
+        <div className="table-responsive badges-normal">
           <table className="table table-hover align-middle">
             <thead className="table-light">
               <tr>
@@ -361,11 +363,11 @@ export default function Alumnos() {
                         onClick={() => navigate(`/admin/alumnos/${a.id_cliente}`)}>
                         <i className="ri-eye-fill"></i>
                       </button>
-                      <button className="btn btn-sm btn-outline-secondary me-1"
+                      {/* < button className="btn btn-sm btn-outline-secondary me-1"
                         title="Editar"
                         onClick={() => navigate(`/admin/alumnos/nuevo?id=${a.id_cliente}`)}>
                         <i className="ri-pencil-fill"></i>
-                      </button>
+                      </button>*/}
                       <button className="btn btn-sm btn-outline-secondary me-1"
                         title={a.cantidad_huellas > 0 ? 'Agregar otra huella' : 'Registrar huella'}
                         onClick={() => handleRegistrarHuella(a)}>

@@ -134,6 +134,8 @@ export const clientesApi = {
 export const profesoresApi = {
   getAll: () => get("/api/admin/profesores"),
   getById: (id) => get(`/api/admin/profesores/${id}`),
+  // Solo id + nombre de los activos (para desplegables de horarios; la usa el Editor)
+  getOpciones: () => get("/api/admin/profesores/opciones"),
   create: (data) => post("/api/admin/profesores", data),
   update: (id, data) => put(`/api/admin/profesores/${id}`, data),
   getContratos: (id) => get(`/api/admin/profesores/${id}/contratos`),

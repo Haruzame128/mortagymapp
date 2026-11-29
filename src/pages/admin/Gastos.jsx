@@ -22,7 +22,7 @@ export default function Gastos() {
   const [balanceMensual, setBalanceMensual] = useState([]);
   const [cajaHoy, setCajaHoy] = useState({ efectivo: 0, debito: 0, transferencia: 0, credito: 0 });
   const [filasPorPagina, setFilasPorPagina] = useState(10);
-  const [precioRevision, setPrecioRevision] = useState(null);
+
 
   // Filtros
   const getHoyString = () => {
@@ -43,6 +43,13 @@ export default function Gastos() {
 
   const COLORS_EGRESOS = ["#dc3545", "#ffc107", "#6c757d"];
   const COLORS_INGRESOS = ["#198754", "#20c997", "#0d6efd", "#6c757d"];
+  const COLORS_MEDIOS_PAGO = {
+    Efectivo: "#198754",
+    Débito: "#0d6efd",
+    Transferencia: "#0dcaf0",
+    Crédito: "#ffc107",
+    Otro: "#6c757d",
+  };
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tipoMovimiento, setTipoMovimiento] = useState("");
@@ -62,31 +69,6 @@ export default function Gastos() {
     }
   };
 
-  const handleEditarPrecioRevision = async () => {
-    const { value: nuevoMonto } = await Swal.fire({
-      title: "Precio de revisación médica",
-      text: "Natación — se cobra una vez por mes a cada cliente inscripto",
-      input: "number",
-      inputLabel: "Nuevo monto",
-      inputValue: precioRevision ?? "",
-      inputAttributes: { min: 1, step: "0.01" },
-      showCancelButton: true,
-      confirmButtonText: "Guardar",
-      cancelButtonText: "Cancelar",
-      inputValidator: (value) => {
-        if (!value || Number(value) <= 0) return "Ingresá un monto válido";
-      },
-    });
-    if (!nuevoMonto) return;
-
-    try {
-      await revisionesApi.setPrecio(Number(nuevoMonto));
-      Swal.fire("¡Listo!", "Precio actualizado correctamente", "success");
-      cargarPrecioRevision();
-    } catch (err) {
-      Swal.fire("Error", err.message || "No se pudo actualizar el precio", "error");
-    }
-  };
 
   const cargarMovimientos = async (filtrosActuales = filtros) => {
     try {
@@ -202,6 +184,15 @@ export default function Gastos() {
   };
 
 
+  // Ingresos por medio de pago (sale de cajaHoy), solo los que tienen monto.
+  const ingresosPorMedioPago = [
+    { name: "Efectivo", value: cajaHoy.efectivo },
+    { name: "Débito", value: cajaHoy.debito },
+    { name: "Transferencia", value: cajaHoy.transferencia },
+    { name: "Crédito", value: cajaHoy.credito },
+    { name: "Otro", value: cajaHoy.otro || 0 },
+  ].filter((m) => m.value > 0);
+
   if (loading) {
     return (
       <div className="text-center py-5">
@@ -212,10 +203,25 @@ export default function Gastos() {
 
   return (
     <>
+      {/* HEADER */}
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h3>Gestión de Gastos</h3>
+        </div>
+        <div className="d-flex justify-content-end gap-2">
+          <button className="btn btn-success" onClick={() => abrirModal("Ingreso")}>
+            <i className="ri-add-line"></i> Nuevo ingreso
+          </button>
+          <button className="btn btn-danger" onClick={() => abrirModal("Egreso")}>
+            <i className="ri-subtract-line"></i> Nuevo egreso
+          </button>
+        </div>
+      </div>
+
       {/* FILTROS */}
       <div className="card admin-card mb-4">
         <div className="card-body">
-          <h6 className="card-title mb-3">Filtros</h6>
+          {/*<h6 className="card-title mb-3">Filtros</h6>*/}
           <div className="row g-3">
             <div className="col-md-2">
               <label className="form-label">Desde</label>
@@ -289,7 +295,7 @@ export default function Gastos() {
       </div>
 
       {/* CAJA DEL DÍA */}
-      <div className="card admin-card mb-4">
+      <div hidden className="card admin-card mb-4">
         <div className="card-body">
           <h6 className="card-title mb-3">Caja del día - Desglose por medio de pago (Ingresos)</h6>
           <div className="row g-3">
@@ -328,16 +334,6 @@ export default function Gastos() {
       </div>
 
 
-      {/* BOTONES */}
-      <div className="d-flex justify-content-end gap-2 mb-4">
-        <button className="btn btn-success" onClick={() => abrirModal("Ingreso")}>
-          <i className="ri-add-line"></i> Registrar ingreso
-        </button>
-        <button className="btn btn-danger" onClick={() => abrirModal("Egreso")}>
-          <i className="ri-subtract-line"></i> Registrar egreso
-        </button>
-      </div>
-
       {/* TOTALES */}
       <div className="row mb-4">
         <div className="col-md-4">
@@ -360,48 +356,43 @@ export default function Gastos() {
         </div>
       </div>
 
-      {/* TABLA */}
-      <div className="row mb-4">
-        <div className="col-md-4">
-          {/* GRÁFICOS — primero ingresos, luego egresos */}
-          <div className="card admin-card mb-4">
-            <div className="card-body">
-              <h5 className="card-title">Categorías de Ingresos</h5>
+      {/* TABLA — ancho completo */}
+      <div className="card admin-card mb-4">
+        <div className="card-body">
+          <h5 className="card-title">Registro de movimientos</h5>
+          {movimientos.length === 0 ? (
+            <p className="text-muted text-center py-4">No hay movimientos registrados</p>
+          ) : (
+            <TablaMovimientos
+              movimientos={movimientos}
+              paginaActual={paginaActual}
+              setPaginaActual={setPaginaActual}
+              filasPorPagina={filasPorPagina}
+              setFilasPorPagina={setFilasPorPagina}
+            />
+          )}
+        </div>
+      </div>
 
+
+      {/* GRÁFICOS CIRCULARES — ingresos, egresos y medios de pago, en una fila */}
+      <div className="row g-4 mb-4">
+        <div className="col-lg-4">
+          <div className="card admin-card h-100">
+            <div className="card-body">
+              <h6 className="card-title">Categorías de ingresos</h6>
               {ingresosPorCategoria.length === 0 ? (
-                <p className="text-muted text-center py-4">Sin ingresos aún</p>
+                <p className="text-muted text-center py-4 mb-0">Sin ingresos en el período</p>
               ) : (
-                <ResponsiveContainer width="100%" height={250}>
+                <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
-                    <Pie data={ingresosPorCategoria} dataKey="value" nameKey="name" outerRadius={100}>
+                    <Pie data={ingresosPorCategoria} dataKey="value" nameKey="name" outerRadius={70}>
                       {ingresosPorCategoria.map((_, index) => (
                         <Cell key={index} fill={COLORS_INGRESOS[index % COLORS_INGRESOS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip />
-                    <Legend verticalAlign="bottom" />
-                  </PieChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </div>
-
-          <div className="card admin-card">
-            <div className="card-body">
-              <h5 className="card-title">Categorías de Egresos</h5>
-
-              {gastosPorCategoria.length === 0 ? (
-                <p className="text-muted text-center py-4">Sin egresos aún</p>
-              ) : (
-                <ResponsiveContainer width="100%" height={250}>
-                  <PieChart>
-                    <Pie data={gastosPorCategoria} dataKey="value" nameKey="name" outerRadius={100}>
-                      {gastosPorCategoria.map((_, index) => (
-                        <Cell key={index} fill={COLORS_EGRESOS[index % COLORS_EGRESOS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <Legend verticalAlign="bottom" />
+                    <Tooltip formatter={(value) => `$${Number(value).toLocaleString("es-AR")}`} />
+                    <Legend layout="vertical" align="right" verticalAlign="middle" />
                   </PieChart>
                 </ResponsiveContainer>
               )}
@@ -409,39 +400,66 @@ export default function Gastos() {
           </div>
         </div>
 
-        <div className="col-md-8">
-          <div className="card admin-card">
+        <div className="col-lg-4">
+          <div className="card admin-card h-100">
             <div className="card-body">
-              <h5 className="card-title">Registro de Movimientos</h5>
-              {movimientos.length === 0 ? (
-                <p className="text-muted text-center py-4">No hay movimientos registrados</p>
+              <h6 className="card-title">Categorías de egresos</h6>
+              {gastosPorCategoria.length === 0 ? (
+                <p className="text-muted text-center py-4 mb-0">Sin egresos en el período</p>
               ) : (
-                <TablaMovimientos
-                  movimientos={movimientos}
-                  paginaActual={paginaActual}
-                  setPaginaActual={setPaginaActual}
-                  filasPorPagina={filasPorPagina}
-                  setFilasPorPagina={setFilasPorPagina}
-                />
+                <ResponsiveContainer width="100%" height={200}>
+                  <PieChart>
+                    <Pie data={gastosPorCategoria} dataKey="value" nameKey="name" outerRadius={70}>
+                      {gastosPorCategoria.map((_, index) => (
+                        <Cell key={index} fill={COLORS_EGRESOS[index % COLORS_EGRESOS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => `$${Number(value).toLocaleString("es-AR")}`} />
+                    <Legend layout="vertical" align="right" verticalAlign="middle" />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-lg-4">
+          <div className="card admin-card h-100">
+            <div className="card-body">
+              <h6 className="card-title">Ingresos por medio de pago</h6>
+              {ingresosPorMedioPago.length === 0 ? (
+                <p className="text-muted text-center py-4 mb-0">Sin ingresos en el período</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={200}>
+                  <PieChart>
+                    <Pie data={ingresosPorMedioPago} dataKey="value" nameKey="name" outerRadius={70}>
+                      {ingresosPorMedioPago.map((m) => (
+                        <Cell key={m.name} fill={COLORS_MEDIOS_PAGO[m.name] || "#6c757d"} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => `$${Number(value).toLocaleString("es-AR")}`} />
+                    <Legend layout="vertical" align="right" verticalAlign="middle" />
+                  </PieChart>
+                </ResponsiveContainer>
               )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* COMPARATIVA POR MES */}
-      <div className="card admin-card">
+      {/* COMPARATIVA POR MES — ancho completo */}
+      <div className="card admin-card mb-4">
         <div className="card-body">
-          <h5 className="card-title mb-4">Comparativa por Mes - Ingresos vs Egresos</h5>
+          <h6 className="card-title">Comparativa por mes {new Date().getFullYear()} — Ingresos vs Egresos</h6>
           {balanceMensual.length === 0 ? (
-            <p className="text-muted text-center py-4">Sin datos</p>
+            <p className="text-muted text-center py-4 mb-0">Sin datos</p>
           ) : (
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={balanceMensual}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="mes" />
-                <YAxis />
-                <Tooltip formatter={(value) => `$${value.toLocaleString('es-AR')}`} />
+                <YAxis tickFormatter={(v) => `$${Number(v).toLocaleString("es-AR")}`} width={90} />
+                <Tooltip formatter={(value) => `$${Number(value).toLocaleString("es-AR")}`} />
                 <Legend />
                 <Bar dataKey="ingresos" fill="#198754" name="Ingresos" />
                 <Bar dataKey="egresos" fill="#dc3545" name="Egresos" />

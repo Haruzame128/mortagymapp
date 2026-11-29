@@ -2,6 +2,8 @@ import { useState } from "react";
 import "../../styles/Admin.css";
 import PaginacionTabla from "../PaginacionTabla";
 
+const NOMBRE_MEDIO_PAGO = { Debito: "Débito", Credito: "Crédito" };
+
 export default function TablaMovimientos({
   movimientos,
   paginaActual,
@@ -18,15 +20,16 @@ export default function TablaMovimientos({
 
   return (
     <>
-      <div className="table-responsive my-2">
+      <div className="table-responsive my-2 badges-normal">
         <table className="table table-hover table-bordered align-middle">
           <thead className="table-light">
             <tr>
-              <th>Fecha y Hora</th>
+              <th className="text-nowrap">Fecha y hora</th>
               <th>Tipo</th>
               <th>Categoría</th>
               <th>Descripción</th>
-              <th>Monto</th>
+              <th className="text-nowrap">Medio de pago</th>
+              <th className="text-end">Monto</th>
               <th>Usuario</th>
             </tr>
           </thead>
@@ -52,7 +55,16 @@ export default function TablaMovimientos({
                       </td>
                       <td>{m.categoria}</td>
                       <td>{m.descripcion_m}</td>
-                      <td>${parseFloat(m.monto_m).toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
+                      <td className="text-nowrap">
+                        {m.medio_pago_m ? (
+                          <>
+                            {NOMBRE_MEDIO_PAGO[m.medio_pago_m] || m.medio_pago_m}
+                          </>
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
+                      </td>
+                      <td className="text-end text-nowrap">${parseFloat(m.monto_m).toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
                       <td>
                         <small className="d-block">{m.usuario_nombre}</small>
                         <small className="text-muted">{m.dni_u}</small>
@@ -62,7 +74,7 @@ export default function TablaMovimientos({
                 })
                 ) : (
               <tr>
-                <td colSpan={6} className="text-muted text-center py-4">
+                <td colSpan={7} className="text-muted text-center py-4">
                   No hay datos para mostrar
                 </td>
               </tr>

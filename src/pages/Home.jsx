@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import Contacto from '../components/Contacto'
 import logo from '../assets/logo_sf.png'
 import foto1 from '../assets/foto4.jpg'
@@ -12,9 +12,26 @@ import { serviciosApi } from '../services/api'
 import '../styles/Home.css'
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const INTERVALO_CARRUSEL_MS = 5000 // cada cuánto pasa a la siguiente foto
 
 export default function Home() {
   const [servicios, setServicios] = useState([])
+  const carruselRef = useRef(null)
+
+  // Giro automático del carrusel. Bootstrap solo lo arranca solo al cargar la
+  // página; como acá se navega sin recargar, se inicia al montar el componente
+  // (y se libera al salir, para que no siga corriendo en segundo plano).
+  useEffect(() => {
+    const Carousel = window.bootstrap?.Carousel
+    if (!Carousel || !carruselRef.current) return
+    const carrusel = Carousel.getOrCreateInstance(carruselRef.current, {
+      interval: INTERVALO_CARRUSEL_MS,
+      ride: 'carousel',
+      pause: 'hover', // se frena mientras el mouse está encima
+    })
+    carrusel.cycle()
+    return () => carrusel.dispose()
+  }, [])
 
   useEffect(() => {
     serviciosApi.getPublicos()
@@ -36,9 +53,10 @@ export default function Home() {
       {/* Quiénes Somos */}
       <section className="home-section">
         <div className="qs-content">
-          <h2 className="qs-titulo ps-2">Quiénes Somos</h2>
-          <div className="row">
+          {/* align-items-center: título y texto quedan centrados respecto del alto del carrusel */}
+          <div className="row align-items-center gy-4 w-100">
             <div className="col-12 col-md-6 px-4">
+              <h2 className="qs-titulo mb-5">Quiénes Somos</h2>
               <div className="qs-texto">
                 <p className="fs-5">
                   En <span className="fw-bold">Morta Gym</span> creemos en el esfuerzo
@@ -50,13 +68,21 @@ export default function Home() {
                   <strong>Pilates, Musculación, </strong> una{" "}
                   <strong>pileta climatizada</strong> para entrenamientos funcionales y natación.
                 </p>
-                <p className="fs-5">
+                <p className="fs-5 mb-0">
                   Nuestro equipo de profesionales está listo para acompañarte en cada paso hacia tu mejor versión.
                 </p>
               </div>
             </div>
             <div className="col-12 col-md-6">
-              <div id="carouselQuienesSomos" className="carousel slide">
+              
+              <div className="carrusel-marco">
+              <div
+                id="carouselQuienesSomos"
+                className="carousel slide"
+                ref={carruselRef}
+                data-bs-ride="carousel"
+                data-bs-interval={INTERVALO_CARRUSEL_MS}
+              >
                 <div className="carousel-inner">
                   {[foto1, foto2, foto3, foto4].map((foto, i) => (
                     <div key={i} className={`carousel-item ${i === 0 ? 'active' : ''}`}>
@@ -79,6 +105,7 @@ export default function Home() {
                       aria-label={`Slide ${i + 1}`} />
                   ))}
                 </div>
+              </div>
               </div>
             </div>
           </div>

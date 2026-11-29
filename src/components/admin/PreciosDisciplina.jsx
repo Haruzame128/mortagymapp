@@ -83,12 +83,6 @@ export default function PreciosDisciplina({ disciplina, onGuardado }) {
           </label>
         </div>
 
-        {conProfesor && (
-          <small className="text-muted d-block mb-2">
-            "Con profesor" es opcional — solo aplica a disciplinas con esa modalidad (ej. Natación). No tiene variante por día.
-          </small>
-        )}
-
         <div className="table-responsive">
           <table className="table table-sm align-middle text-center mb-0">
             <thead className="table-light">

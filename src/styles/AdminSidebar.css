@@ -74,3 +74,60 @@
   background-color: #ede7f6;
   color: var(--color-secondary);
 }
+
+/* TÍTULOS DE SECCIÓN (agrupan ítems del menú) */
+.sidebar-section {
+  margin-top: 10px;
+  padding: 8px 12px 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+}
+
+/* Separador sin título: solo la línea */
+.sidebar-section-vacia {
+  padding: 0;
+}
+
+/* Menú colapsado: el texto se oculta (regla de arriba) y queda solo la línea */
+.sidebar-menu.collapsed .sidebar-section {
+  padding: 0;
+  margin-top: 6px;
+}
+
+/* GRUPOS DESPLEGABLES */
+.sidebar-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-section-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-section-toggle:hover {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sidebar-section-toggle i {
+  font-size: 1rem;
+}
+
+/* Menú colapsado: el título no se puede usar (no hay texto), queda solo la línea */
+.sidebar-menu.collapsed .sidebar-section-toggle {
+  pointer-events: none;
+}

@@ -6,16 +6,20 @@ import { BsBoxArrowInRight, BsSpeedometer2, BsBoxArrowRight } from "react-icons/
 import { useAuth } from '../context/AuthContext'
 import '../styles/Header.css'
 
-// A dónde vuelve cada rol y cómo se llama el botón — así ningún rol nuevo
-// se queda sin botón de "volver a mis funciones" por caer en un else vacío.
+// A dónde lleva el botón según el rol y cómo se llama — así ningún rol nuevo
+// se queda sin botón por caer en un else vacío. El personal ve "Panel";
+// clientes y profesores, que entran a su perfil, ven "Perfil".
+const LABEL_PANEL = 'Panel'
+const LABEL_PERFIL = 'Perfil'
+
 const HOME_POR_ROL = {
-  Administrador: { to: '/admin', label: 'Panel de Control' },
-  Cliente: { to: '/perfil', label: 'Mi Perfil' },
-  Profesor: { to: '/profesor/perfil', label: 'Mi Perfil' },
-  Recepcion: { to: '/recepcion', label: 'Volver a mis funciones' },
-  Medico: { to: '/medico', label: 'Volver a mis funciones' },
-  Editor: { to: '/editor', label: 'Volver a mis funciones' },
-  Nutricionista: { to: '/nutricion', label: 'Volver a mis funciones' },
+  Administrador: { to: '/admin', label: LABEL_PANEL },
+  Cliente: { to: '/perfil', label: LABEL_PERFIL },
+  Profesor: { to: '/profesor/perfil', label: LABEL_PERFIL },
+  Recepcion: { to: '/recepcion', label: LABEL_PANEL },
+  Medico: { to: '/medico', label: LABEL_PANEL },
+  Editor: { to: '/editor', label: LABEL_PANEL },
+  Nutricionista: { to: '/nutricion', label: LABEL_PANEL },
 }
 
 export default function Navbar({ tipoBanner = "normal" }) {
@@ -63,7 +67,7 @@ export default function Navbar({ tipoBanner = "normal" }) {
                   </NavLink>
                 </li>
               ) : (
-                // Logueado → volver a sus funciones (según rol) + Salir
+                // Logueado → botón Panel/Perfil (lleva a la pantalla de su rol) + Salir
                 <>
                   {HOME_POR_ROL[user.rol] && (
                     <li className="nav-item ms-2">

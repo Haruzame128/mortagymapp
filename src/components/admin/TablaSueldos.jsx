@@ -7,12 +7,12 @@ export default function TablaSueldos({ sueldos, onPagar, desde, hasta }) {
     if (estado === "Pagado") {
       return <span className="badge bg-success">Pagado</span>;
     }
-    return <span className="badge bg-warning">Pendiente</span>;
+    return <span className="badge bg-secondary">Pendiente</span>;
   };
 
   return (
     <div className="table-responsive">
-      <table className="table table-hover align-middle">
+      <table className="table table-hover align-middle badges-normal">
         <thead className="table-light">
           <tr>
             <th>Profesor</th>
@@ -26,7 +26,7 @@ export default function TablaSueldos({ sueldos, onPagar, desde, hasta }) {
         <tbody>
           {sueldos.map((sueldo) => (
             <tr key={sueldo.profesor_id}>
-              <td className="fw-bold">{sueldo.profesor_nombre}</td>
+              <td>{sueldo.profesor_nombre}</td>
               <td className="small">
                 {sueldo.condiciones?.length
                   ? sueldo.condiciones.map((c) => (
@@ -39,7 +39,7 @@ export default function TablaSueldos({ sueldos, onPagar, desde, hasta }) {
                   : <span className="text-muted">Sin contrato ese período</span>}
               </td>
               <td className="text-center">{sueldo.clientes_pagos}</td>
-              <td className="text-end fw-bold">
+              <td className="text-end">
                 ${parseFloat(sueldo.monto).toLocaleString("es-AR", {
                   minimumFractionDigits: 2,
                 })}

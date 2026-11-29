@@ -134,31 +134,36 @@ export default function Matriculas() {
       {precios.length > 0 && (
         <div className="card admin-card mb-4">
           <div className="card-body">
-            <h6 className="card-title mb-3">Precio de matrícula {anioActual}</h6>
             <div className="d-flex flex-column gap-2">
               {precios.map((p) => {
                 const configurados = [1, 2, 3, 4, 5, 6].filter((n) => p[`monto_${n}`] != null);
                 return (
-                  <div key={p.id_matricula_precio} className="d-flex align-items-center gap-2 border rounded px-3 py-2 flex-wrap">
-                    <small className="text-muted fw-semibold" style={{ minWidth: 110 }}>{p.nombre_d}</small>
-                    <div className="d-flex flex-wrap gap-2 flex-grow-1">
-                      {configurados.length === 0 ? (
-                        <span className="text-muted">sin precio</span>
-                      ) : (
-                        configurados.map((n) => (
-                          <span key={n} className="badge bg-light text-dark border">
-                            {n} día{n > 1 ? "s" : ""}/sem: ${Number(p[`monto_${n}`]).toLocaleString("es-AR")}
-                          </span>
-                        ))
+                  <div key={p.id_matricula_precio}>
+                   
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <span className="fw-semibold">Precios de {p.nombre_d}</span>
+                      {isAdmin && (
+                        <button
+                          className="btn btn-sm btn-outline-secondary"
+                          title="Editar precios de matrícula"
+                          onClick={() => handleEditarPrecio(p.nombre_d, p.id_disciplina)}
+                        >
+                          <i className="ri-pencil-fill"></i> Editar
+                        </button>
                       )}
                     </div>
-                    {isAdmin && (
-                      <button
-                        className="btn btn-sm btn-outline-secondary"
-                        onClick={() => handleEditarPrecio(p.nombre_d, p.id_disciplina)}
-                      >
-                        <i className="ri-pencil-fill"></i>
-                      </button>
+                    {/* Precios como datos: etiqueta chica arriba, monto abajo */}
+                    {configurados.length === 0 ? (
+                      <span className="text-muted">Sin precio cargado</span>
+                    ) : (
+                      <div className="d-flex flex-wrap column-gap-5 row-gap-2">
+                        {configurados.map((n) => (
+                          <div key={n}>
+                            <small className="text-muted d-block">{n} día{n > 1 ? "s" : ""}/sem</small>
+                            <span className="fs-5">${Number(p[`monto_${n}`]).toLocaleString("es-AR")}</span>
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
                 );
@@ -167,40 +172,9 @@ export default function Matriculas() {
           </div>
         </div>
       )}
-
-      {/* FILTROS */}
-      <div className="card admin-card mb-4">
-        <div className="card-body d-flex flex-wrap gap-3 align-items-end">
-          <div>
-            <label className="form-label">Disciplina</label>
-            <select
-              className="form-select form-select-sm"
-              value={filtroDisciplina}
-              onChange={(e) => setFiltroDisciplina(e.target.value)}
-            >
-              <option value="">Todas</option>
-              {disciplinasDisponibles.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
-          </div>
-          <div className="form-check mb-1">
-            <input
-              type="checkbox"
-              className="form-check-input"
-              id="soloPendientes"
-              checked={soloPendientes}
-              onChange={(e) => setSoloPendientes(e.target.checked)}
-            />
-            <label className="form-check-label" htmlFor="soloPendientes">
-              Solo pendientes
-            </label>
-          </div>
-        </div>
-      </div>
-
+      
       {/* TABLA */}
-      <div className="table-responsive">
+      <div className="table-responsive badges-normal">
         <table className="table table-hover align-middle">
           <thead className="table-light">
             <tr>

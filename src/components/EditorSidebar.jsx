@@ -33,7 +33,7 @@ export default function EditorSidebar({ collapsed, setCollapsed }) {
         </NavLink>
 
         <NavLink to="/editor/servicios" className="sidebar-item">
-          <i className="ri-boxing-line"></i>
+          <i class="ri-service-line"></i>
           <span>Servicios</span>
         </NavLink>
       </nav>

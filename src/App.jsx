@@ -41,6 +41,7 @@ import Sueldos from './pages/admin/Sueldos'
 import SueldoDetalle from './pages/admin/SueldoDetalle'
 import Gastos from './pages/admin/Gastos'
 import Disciplinas from './pages/admin/Disciplinas'
+import DisciplinaDetalle from './pages/admin/DisciplinaDetalle'
 import UsuariosAdmin from './pages/admin/Usuarios'
 import Matriculas from './pages/admin/Matriculas'
 import FichaConfig from './pages/admin/FichaConfig'
@@ -49,6 +50,7 @@ import Ejercicios from './pages/admin/Ejercicios'
 /* Editor */
 import EditorLayout from './layouts/EditorLayout'
 import EditorDisciplinas from './pages/editor/Disciplinas'
+import EditorDisciplinaDetalle from './pages/editor/DisciplinaDetalle'
 import EditorServicios from './pages/editor/Servicios'
 
 /* Médico */
@@ -148,6 +150,8 @@ function AppContent() {
               <Route path="gastos" element={<Gastos />} />
               <Route path="matriculas" element={<Matriculas />} />
               <Route path="disciplinas" element={<Disciplinas />} />
+              <Route path="disciplinas/:id" element={<DisciplinaDetalle />} />
+              <Route path="servicios" element={<EditorServicios />} />
               <Route path="ejercicios" element={<Ejercicios />} />
               <Route path="usuarios" element={<UsuariosAdmin />} />
               <Route path="ficha-config" element={<FichaConfig />} />
@@ -159,6 +163,7 @@ function AppContent() {
             <Route path="/editor" element={<EditorLayout />}>
               <Route index element={<Navigate to="disciplinas" replace />} />
               <Route path="disciplinas" element={<EditorDisciplinas />} />
+              <Route path="disciplinas/:id" element={<EditorDisciplinaDetalle />} />
               <Route path="servicios" element={<EditorServicios />} />
             </Route>
           </Route>

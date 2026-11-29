@@ -59,6 +59,11 @@ export default function ModalPagarSueldo({ isOpen, onClose, profesor, onSubmit }
 
   if (!profesor) return null;
 
+  const formatoCondicion = (c) =>
+    c.modalidad === "porcentaje" ? `${Number(c.valor)}%`
+      : c.modalidad === "por_hora" ? `$${Number(c.valor).toLocaleString("es-AR")}/hora`
+      : `$${Number(c.valor).toLocaleString("es-AR")}/alumno`;
+
   return (
     <Modal
       isOpen={isOpen}
@@ -66,102 +71,101 @@ export default function ModalPagarSueldo({ isOpen, onClose, profesor, onSubmit }
       contentLabel="Pagar sueldo"
       className="modal-react"
       overlayClassName="modal-overlay"
+      style={{ content: { maxWidth: 560, width: "95%" } }}
     >
-      <div className="modal-header">
-        <h5 className="modal-title">Pagar Sueldo - {profesor.profesor_nombre}</h5>
-        <button type="button" className="close" onClick={onClose}>
-          <span>&times;</span>
-        </button>
-      </div>
+      {/* El form envuelve cuerpo y pie para que "Confirmar pago" lo envíe */}
+      <form onSubmit={handleSubmit}>
+        <div className="modal-header">
+          <h5 className="modal-title">Pagar sueldo — {profesor.profesor_nombre}</h5>
+          <button type="button" className="close" onClick={onClose}>
+            <span>&times;</span>
+          </button>
+        </div>
 
-      <div className="modal-body">
-        <div className="mb-4 p-3 bg-light rounded">
-          <div className="row">
-            <div className="col-md-6">
-              <h6 className="text-muted mb-2">Condiciones</h6>
-              {profesor.condiciones?.map((c) => (
-                <div key={c.disciplina} className="small">
-                  {c.disciplina}: {c.modalidad === "porcentaje" ? `${c.valor}%`
-                    : c.modalidad === "por_hora" ? `$${c.valor}/h`
-                    : `$${c.valor}/alumno`}
-                </div>
-              ))}
+        <div className="modal-body pt-3">
+          <div className="bg-light rounded p-3 mb-4">
+            <div className="row g-3">
+              <div className="col-7">
+                <small className="text-muted d-block mb-1">Condiciones</small>
+                {profesor.condiciones?.length ? (
+                  profesor.condiciones.map((c) => (
+                    <div key={c.disciplina}>
+                      {c.disciplina}: <span className="fw-semibold">{formatoCondicion(c)}</span>
+                    </div>
+                  ))
+                ) : (
+                  <span className="text-muted">—</span>
+                )}
+              </div>
+              <div className="col-5">
+                <small className="text-muted d-block mb-1">Clientes que pagaron</small>
+                <span className="fw-semibold">{profesor.clientes_pagos}</span>
+              </div>
             </div>
-            <div className="col-md-6">
-              <h6 className="text-muted mb-2">Clientes Pagos</h6>
-              <h5>{profesor.clientes_pagos}</h5>
+
+            <div className="d-flex justify-content-between align-items-center border-top mt-3 pt-3">
+              <span className="text-muted">Monto total a pagar</span>
+              <span className="fs-4 fw-semibold text-success">
+                ${parseFloat(profesor.monto).toLocaleString("es-AR", { minimumFractionDigits: 2 })}
+              </span>
             </div>
           </div>
-          <hr className="my-3" />
-          <div className="row">
+
+          {/* DATOS DEL PAGO */}
+          <div className="row g-3">
+            <div className="col-sm-6">
+              <label className="form-label">Medio de pago <span className="text-danger">*</span></label>
+              <select
+                className="form-select"
+                name="medio_pago"
+                value={formData.medio_pago}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Seleccionar</option>
+                {mediosPago.map((medio) => (
+                  <option key={medio.value} value={medio.value}>
+                    {medio.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-sm-6">
+              <label className="form-label">Número de comprobante</label>
+              <input
+                type="text"
+                className="form-control"
+                name="numero_comprobante"
+                value={formData.numero_comprobante}
+                onChange={handleChange}
+                placeholder="Ej: TRF-001, CHQ-123"
+              />
+            </div>
+
             <div className="col-12">
-              <h6 className="text-muted mb-2">Monto Total a Pagar</h6>
-              <h4 className="text-success">
-                ${parseFloat(profesor.monto).toLocaleString("es-AR", {
-                  minimumFractionDigits: 2,
-                })}
-              </h4>
+              <label className="form-label">Observaciones</label>
+              <textarea
+                className="form-control"
+                name="observaciones"
+                value={formData.observaciones}
+                onChange={handleChange}
+                rows="2"
+                placeholder="Notas adicionales sobre el pago"
+              />
             </div>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="mb-3">
-            <label className="form-label">Medio de Pago *</label>
-            <select
-              className="form-control"
-              name="medio_pago"
-              value={formData.medio_pago}
-              onChange={handleChange}
-              required
-            >
-              <option value="">-- Seleccionar --</option>
-              {mediosPago.map((medio) => (
-                <option key={medio.value} value={medio.value}>
-                  {medio.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label">Número de Comprobante</label>
-            <input
-              type="text"
-              className="form-control"
-              name="numero_comprobante"
-              value={formData.numero_comprobante}
-              onChange={handleChange}
-              placeholder="Ej: TRF-001, CHQ-123"
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label">Observaciones</label>
-            <textarea
-              className="form-control"
-              name="observaciones"
-              value={formData.observaciones}
-              onChange={handleChange}
-              rows="3"
-              placeholder="Notas adicionales sobre el pago"
-            />
-          </div>
-
-          <div className="modal-footer">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onClose}
-            >
-              Cancelar
-            </button>
-            <button type="submit" className="btn btn-success">
-              <i className="ri-check-line"></i> Confirmar Pago
-            </button>
-          </div>
-        </form>
-      </div>
+        <div className="modal-footer d-flex justify-content-end gap-2 mt-3">
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn btn-success">
+            <i className="ri-check-line"></i> Confirmar pago
+          </button>
+        </div>
+      </form>
     </Modal>
   );
 }

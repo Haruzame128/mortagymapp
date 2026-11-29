@@ -1,8 +1,14 @@
+
 import { NavLink } from "react-router-dom";
 import "../styles/AdminSidebar.css";
 import icon from "/favicon2.png"
 
+
+const STORAGE_KEY = "adminSidebarGruposAbiertos";
+
+
 export default function AdminSidebar({ collapsed, setCollapsed }) {
+ 
   return (
     <div className="sidebar-container bg-dark">
       <div className="sidebar-header">
@@ -41,15 +47,10 @@ export default function AdminSidebar({ collapsed, setCollapsed }) {
           <i className="ri-wallet-2-line"></i>
           <span>Sueldos</span>
         </NavLink>
-
+        
         <NavLink to="/admin/gastos" className="sidebar-item">
           <i className="ri-money-dollar-circle-line"></i>
           <span>Gastos</span>
-        </NavLink>
-
-        <NavLink to="/admin/matriculas" className="sidebar-item">
-          <i className="ri-file-list-3-line"></i>
-          <span>Matrículas</span>
         </NavLink>
 
         <NavLink to="/admin/disciplinas" className="sidebar-item">
@@ -57,9 +58,15 @@ export default function AdminSidebar({ collapsed, setCollapsed }) {
           <span>Disciplinas</span>
         </NavLink>
 
-        <NavLink to="/admin/ejercicios" className="sidebar-item">
-          <i className="ri-boxing-line"></i>
-          <span>Ejercicios</span>
+        <NavLink to="/admin/matriculas" className="sidebar-item">
+          <i className="ri-file-list-3-line"></i>
+          <span>Matrículas</span>
+        </NavLink>
+
+
+        <NavLink to="/admin/servicios" className="sidebar-item">
+          <i className="ri-service-line"></i>
+          <span>Servicios</span>
         </NavLink>
 
         <NavLink to="/admin/usuarios" className="sidebar-item">
@@ -68,7 +75,7 @@ export default function AdminSidebar({ collapsed, setCollapsed }) {
         </NavLink>
 
         <NavLink to="/admin/ficha-config" className="sidebar-item">
-          <i className="ri-file-settings-line"></i>
+          <i class="ri-file-text-line"></i>
           <span>Ficha de inscripción</span>
         </NavLink>
 

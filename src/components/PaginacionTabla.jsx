@@ -10,28 +10,31 @@ export default function PaginacionTabla({
   setFilasPorPagina,
   totalItems,
   opcionesPorPagina = OPCIONES_POR_DEFECTO,
+  mostrarSelector = true, // false si la pantalla ya muestra el selector en otro lugar
 }) {
   const inicio = (paginaActual - 1) * filasPorPagina;
   const totalPaginas = Math.ceil(totalItems / filasPorPagina);
 
   return (
     <div className="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-3">
-      <div>
-        <label className="form-label me-2 d-inline">Registros por página:</label>
-        <select
-          className="form-select d-inline-block"
-          style={{ width: "auto" }}
-          value={filasPorPagina}
-          onChange={(e) => {
-            setFilasPorPagina(Number(e.target.value));
-            setPaginaActual(1);
-          }}
-        >
-          {opcionesPorPagina.map((n) => (
-            <option key={n} value={n}>{n}</option>
-          ))}
-        </select>
-      </div>
+      {mostrarSelector && (
+        <div>
+          <label className="form-label me-2 d-inline">Registros por página:</label>
+          <select
+            className="form-select d-inline-block"
+            style={{ width: "auto" }}
+            value={filasPorPagina}
+            onChange={(e) => {
+              setFilasPorPagina(Number(e.target.value));
+              setPaginaActual(1);
+            }}
+          >
+            {opcionesPorPagina.map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <small className="text-muted">
         {totalItems === 0

@@ -167,7 +167,10 @@ export default function Servicios() {
               {serviciosPagina.map((s) => (
                 <tr key={s.id_servicio}>
                   <td>{s.nombre_s}</td>
-                  <td>{s.descripcion_s}</td>
+                  <td>
+                    {/* Una sola línea con "…"; el texto completo aparece al pasar el mouse */}
+                    <div className="texto-una-linea" title={s.descripcion_s}>{s.descripcion_s}</div>
+                  </td>
                   <td>{s.extra_s || "—"}</td>
                   <td>
                     {s.redes_s

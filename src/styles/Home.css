@@ -100,11 +100,30 @@
 }
 
 .carousel-item  img{
-  height: 360px;
+  height: 440px;
   width: 100%;
    aspect-ratio: 16/9;
   object-fit: cover;
   border-radius: 2px;
+}
+
+/* Marco del carrusel de "Quiénes somos": borde degradado con los colores
+   del logo (celeste → morado). El padding es el grosor del borde. */
+.carrusel-marco {
+  padding: 5px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+  box-shadow: 0 10px 30px rgba(165, 78, 158, 0.25);
+}
+
+/* Las fotos acompañan la curva del marco */
+.carrusel-marco .carousel {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.carrusel-marco .carousel-item img {
+  border-radius: 0;
 }
 
 /* Responsive */

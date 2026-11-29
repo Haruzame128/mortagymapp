@@ -87,3 +87,29 @@
 .swal2-container {
   z-index: 99999 !important;
 }
+/* Badges sin negrita (Bootstrap los trae en bold). Usar la clase
+   "badges-normal" en el contenedor de cualquier tabla o sección. */
+.profesor-detalle .badge,
+.badges-normal .badge {
+  font-weight: 400;
+}
+
+/* Pestañas que se pueden deslizar a los costados si no entran (ej. muchos
+   días), sin scroll vertical: Bootstrap le da a cada pestaña un margen
+   inferior de -1px que, con overflow-auto, generaba una barra vertical. */
+.nav-tabs-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+/* Texto cortado a una sola línea con puntos suspensivos ("…").
+   Funciona dentro de celdas de tabla sin necesidad de ancho fijo. */
+.texto-una-linea {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  word-break: break-word;
+}

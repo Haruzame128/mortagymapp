@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from "react";
 import Modal from "react-modal";
+import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { ejerciciosApi, categoriasEjercicioApi } from "../../services/api";
+import PaginacionTabla from "../../components/PaginacionTabla";
 import "../../styles/Admin.css";
 
 Modal.setAppElement("#root");
@@ -10,10 +12,13 @@ const FORM_VACIO = { nombre: "", id_categoria: "" };
 const NUEVA_CATEGORIA = "__nueva__";
 
 export default function Ejercicios() {
+  const navigate = useNavigate();
   const [ejercicios, setEjercicios] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [buscar, setBuscar] = useState("");
+  const [paginaActual, setPaginaActual] = useState(1);
+  const [filasPorPagina, setFilasPorPagina] = useState(10);
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState(null); // null = alta
@@ -48,6 +53,9 @@ export default function Ejercicios() {
       (e) => e.nombre_e.toLowerCase().includes(texto) || e.categoria_e.toLowerCase().includes(texto),
     );
   }, [ejercicios, buscar]);
+
+  const inicio = (paginaActual - 1) * filasPorPagina;
+  const ejerciciosPagina = ejerciciosFiltrados.slice(inicio, inicio + filasPorPagina);
 
   const abrirNuevo = () => {
     setEditando(null);
@@ -166,7 +174,13 @@ export default function Ejercicios() {
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h3>Ejercicios</h3>
+        <div>
+          {/* Ejercicios no está en el menú: se entra desde Disciplinas */}
+          <button className="btn btn-outline-secondary btn-sm mb-2" onClick={() => navigate("/admin/disciplinas")}>
+            <i className="ri-arrow-left-line"></i> Volver
+          </button>
+          <h3 className="mb-0">Ejercicios</h3>
+        </div>
         <button className="btn btn-admin btn-sm" onClick={abrirNuevo}>
           <i className="ri-add-line"></i> Nuevo ejercicio
         </button>
@@ -174,14 +188,37 @@ export default function Ejercicios() {
 
       <div className="card admin-card mb-3">
         <div className="card-body">
-          <label className="form-label small">Buscar</label>
-          <input
-            type="text"
-            className="form-control form-control-sm"
-            placeholder="Nombre o categoría"
-            value={buscar}
-            onChange={(e) => setBuscar(e.target.value)}
-          />
+          <div className="row g-3 align-items-end">
+            <div className="col-md-8">
+              <label className="form-label small">Buscar</label>
+              <input
+                type="text"
+                className="form-control form-control-sm"
+                placeholder="Nombre o categoría"
+                value={buscar}
+                onChange={(e) => {
+                  setBuscar(e.target.value);
+                  setPaginaActual(1);
+                }}
+              />
+            </div>
+            <div className="col-md-4 d-flex align-items-center justify-content-md-end">
+              <label className="form-label small me-2 mb-0">Registros por página:</label>
+              <select
+                className="form-select form-select-sm"
+                style={{ width: "auto" }}
+                value={filasPorPagina}
+                onChange={(e) => {
+                  setFilasPorPagina(Number(e.target.value));
+                  setPaginaActual(1);
+                }}
+              >
+                {[10, 25, 50, 100].map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -201,7 +238,7 @@ export default function Ejercicios() {
             ) : ejerciciosFiltrados.length === 0 ? (
               <tr><td colSpan="4" className="text-center py-4">No hay ejercicios para mostrar</td></tr>
             ) : (
-              ejerciciosFiltrados.map((e) => (
+              ejerciciosPagina.map((e) => (
                 <tr key={e.id_ejercicio} className={!e.activo_e ? "text-muted" : ""}>
                   <td>{e.categoria_e}</td>
                   <td>{e.nombre_e}</td>
@@ -232,6 +269,15 @@ export default function Ejercicios() {
           </tbody>
         </table>
       </div>
+
+      <PaginacionTabla
+        paginaActual={paginaActual}
+        setPaginaActual={setPaginaActual}
+        filasPorPagina={filasPorPagina}
+        setFilasPorPagina={setFilasPorPagina}
+        totalItems={ejerciciosFiltrados.length}
+        mostrarSelector={false}
+      />
 
       {/* MODAL EJERCICIO */}
       <Modal
