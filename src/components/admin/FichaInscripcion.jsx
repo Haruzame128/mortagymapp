@@ -6,6 +6,7 @@ import { clientesApi, disciplinasApi, actividadesApi, horariosApi, fichaConfigAp
 import generarFichaInscripcionPDF, { normalizarInscripcionExistente } from '../../utils/generarFichaInscripcionPDF'
 import { PREGUNTAS_CLINICA, FORM_VACIO_CLINICA, mapearFichaDB, armarFichaMedicaPayload } from '../../utils/fichaMedica'
 import { tieneConProfesor, calcularPrecio } from '../../utils/preciosDisciplina'
+import { textoHorarios, armarInscripcionesPayload } from '../../utils/inscripcionHorarios'
 import '../../styles/perfiles.css'
 
 const TIPOS_PAGO = ['efectivo', 'transferencia', 'tarjeta', 'mercadopago']
@@ -23,7 +24,25 @@ const INSC_VACIA = {
 const FORM_VACIO = {
   apellidoNombre: "", dni: "", direccion: "", telefono1: "",
   telefonoEmergencia: "", fechaNacimiento: "",
+  tutorNombre: "", tutorDni: "", tutorParentesco: "",
   ...FORM_VACIO_CLINICA,
+}
+
+// datos del cliente (GET /api/admin/clientes/:id) -> formData del formulario
+function datosAForm(d) {
+  return {
+    ...FORM_VACIO,
+    apellidoNombre: d.nomap_c || '',
+    dni: d.dni_u || '',
+    direccion: d.direccion_c || '',
+    telefono1: d.telefono_c || '',
+    telefonoEmergencia: d.tel_emergencia_c || '',
+    fechaNacimiento: d.fecha_nac_c ? d.fecha_nac_c.slice(0, 10) : '',
+    tutorNombre: d.tutor_nombre_c || '',
+    tutorDni: d.tutor_dni_c || '',
+    tutorParentesco: d.tutor_parentesco_c || '',
+    ...mapearFichaDB(d.ficha_medica),
+  }
 }
 
 export default function FichaInscripcion({
@@ -53,26 +72,17 @@ export default function FichaInscripcion({
   const [inscExistentes, setInscExistentes] = useState([])
 
   // ── Form personal ──────────────────────────────────────────────
-  const [formData, setFormData] = useState(FORM_VACIO)
+  // En modo edición se inicializa directo con los datos del cliente (NuevoAlumno
+  // monta este componente recién cuando ya los tiene): así el form nunca se ve
+  // ni se puede enviar vacío mientras corre el efecto de precarga.
+  const [formData, setFormData] = useState(() =>
+    modoEdicion && datosIniciales ? datosAForm(datosIniciales) : FORM_VACIO)
   const [campoErrors, setCampoErrors] = useState({})
 
-  // ── Pre-cargar datos en modo edición ───────────────────────────
+  // ── Pre-cargar datos en modo edición (si los datos cambian después) ──
   useEffect(() => {
     if (!modoEdicion || !datosIniciales) return
-
-    setFormData({
-      ...FORM_VACIO,
-      apellidoNombre: datosIniciales.nomap_c || '',
-      dni: datosIniciales.dni_u || '',
-      direccion: datosIniciales.direccion_c || '',
-      telefono1: datosIniciales.telefono_c || '',
-      telefonoEmergencia: datosIniciales.tel_emergencia_c || '',
-      fechaNacimiento: datosIniciales.fecha_nac_c
-        ? datosIniciales.fecha_nac_c.slice(0, 10)
-        : '',
-      ...mapearFichaDB(datosIniciales.ficha_medica),
-    })
-
+    setFormData(datosAForm(datosIniciales))
     setInscExistentes(datosIniciales.inscripciones || [])
   }, [modoEdicion, datosIniciales])
 
@@ -126,7 +136,8 @@ export default function FichaInscripcion({
     }
     horariosApi.getByActividad(inscActual.id_actividad)
       .then(data => {
-        setHorarios(data.filter(h => h.cupo_actual < h.cupo_maximo))
+        // int8 llega como string: sin Number, "3" < "10" es false y esconde horarios con lugar
+        setHorarios(data.filter(h => Number(h.cupo_actual) < Number(h.cupo_maximo)))
         setInscActual(prev => ({ ...prev, slots_elegidos: [], paquete_elegido: null, horarios_paquete: [], id_horario: null, cantidad_dias: '', precio_calculado: 0 }))
       }).catch(console.error)
   }, [inscActual.id_actividad])
@@ -176,6 +187,7 @@ export default function FichaInscripcion({
       const labelHorario = inscActual.horarios_paquete.map(h => `${h.dia_h} ${h.hora_h?.slice(0, 5)}`).join(' / ')
       setInscAgregadas(prev => [...prev, {
         _tipo_a: 'fijo', id_actividad: Number(inscActual.id_actividad),
+        id_horarios: inscActual.horarios_paquete.map(h => Number(h.id_horario)),
         horarios_paquete: inscActual.horarios_paquete, paquete_elegido: inscActual.paquete_elegido,
         cantidad_dias: Number(inscActual.cantidad_dias), tipo_pago: inscActual.tipo_pago,
         pago: inscActual.pago, permiso_salida: inscActual.permiso_salida,
@@ -187,22 +199,27 @@ export default function FichaInscripcion({
     } else {
       if (!inscActual.cantidad_dias) { alert('Seleccioná los días por semana'); return }
       if (inscActual.slots_elegidos.some(s => !s.dia || !s.id_horario)) { alert('Completá día y horario para cada entrada'); return }
-      const duplicado = inscAgregadas.some(i => inscActual.slots_elegidos.some(s => Number(i.id_horario) === Number(s.id_horario)))
-      if (duplicado) { alert('Uno o más horarios ya fueron agregados'); return }
-      const nuevas = inscActual.slots_elegidos.map(slot => {
+      // Una sola inscripción para la actividad con todos sus días: un solo
+      // período (N días = N×4 entradas) y un solo cobro.
+      const id_horarios = inscActual.slots_elegidos.map(s => Number(s.id_horario))
+      const duplicado = inscAgregadas.some(i =>
+        Number(i.id_actividad) === Number(inscActual.id_actividad) ||
+        (i.id_horarios || []).some(id => id_horarios.includes(Number(id))))
+      if (duplicado) { alert('Esa actividad ya fue agregada: quitala y volvé a cargarla con todos sus días'); return }
+      const etiquetas = inscActual.slots_elegidos.map(slot => {
         const horario = horarios.find(h => Number(h.id_horario) === Number(slot.id_horario))
-        return {
-          _tipo_a: 'variable', id_actividad: Number(inscActual.id_actividad), id_horario: Number(slot.id_horario),
-          cantidad_dias: Number(inscActual.cantidad_dias), tipo_pago: inscActual.tipo_pago,
-          pago: inscActual.pago, permiso_salida: inscActual.permiso_salida,
-          permiso_fotos_redes: inscActual.permiso_fotos_redes, precio_calculado: inscActual.precio_calculado,
-          con_profesor: inscActual.con_profesor,
-          _label_actividad: actividad?.nombre_a, _label_disciplina: disciplina?.nombre_d,
-          _label_horario: `${horario?.dia_h} ${horario?.hora_h?.slice(0, 5)}${horario?.profesor_nombre ? ` — ${horario.profesor_nombre}` : ''}`,
-          _label_modalidad: inscActual.con_profesor == null ? null : (inscActual.con_profesor ? 'Con profesor' : 'Sin profesor'),
-        }
+        return `${horario?.dia_h} ${horario?.hora_h?.slice(0, 5)}${horario?.profesor_nombre ? ` — ${horario.profesor_nombre}` : ''}`
       })
-      setInscAgregadas(prev => [...prev, ...nuevas])
+      setInscAgregadas(prev => [...prev, {
+        _tipo_a: 'variable', id_actividad: Number(inscActual.id_actividad), id_horarios,
+        cantidad_dias: Number(inscActual.cantidad_dias), tipo_pago: inscActual.tipo_pago,
+        pago: inscActual.pago, permiso_salida: inscActual.permiso_salida,
+        permiso_fotos_redes: inscActual.permiso_fotos_redes, precio_calculado: inscActual.precio_calculado,
+        con_profesor: inscActual.con_profesor,
+        _label_actividad: actividad?.nombre_a, _label_disciplina: disciplina?.nombre_d,
+        _label_horario: etiquetas.join(' / '),
+        _label_modalidad: inscActual.con_profesor == null ? null : (inscActual.con_profesor ? 'Con profesor' : 'Sin profesor'),
+      }])
     }
     setInscActual(INSC_VACIA); setActividades([]); setHorarios([]); setPreciosDisciplina(null)
   }
@@ -241,6 +258,11 @@ export default function FichaInscripcion({
       errores.telefonoEmergencia = 'Ingresá un teléfono válido'
     }
 
+    const tutorDni = String(formData.tutorDni || '').trim()
+    if (tutorDni && !/^\d{7,8}$/.test(tutorDni)) {
+      errores.tutorDni = 'Ingresá un DNI válido (7 u 8 dígitos)'
+    }
+
     if (formData.fechaNacimiento) {
       const fecha = new Date(formData.fechaNacimiento)
       const hoy = new Date()
@@ -273,6 +295,13 @@ export default function FichaInscripcion({
     })
   }
 
+  // Datos del adulto responsable (solo se mandan los que están cargados).
+  const tutorPayload = () => ({
+    ...(formData.tutorNombre.trim() ? { tutor_nombre: formData.tutorNombre.trim() } : {}),
+    ...(String(formData.tutorDni).trim() ? { tutor_dni: parseInt(formData.tutorDni, 10) } : {}),
+    ...(formData.tutorParentesco.trim() ? { tutor_parentesco: formData.tutorParentesco.trim() } : {}),
+  })
+
   // ── Submit ─────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -295,6 +324,7 @@ export default function FichaInscripcion({
           telefono: formData.telefono1 || null,
           tel_emergencia: formData.telefonoEmergencia || null,
           fecha_nac: formData.fechaNacimiento || null,
+          ...tutorPayload(),
         })
 
         // 2. Upsert ficha médica
@@ -307,22 +337,7 @@ export default function FichaInscripcion({
 
         // 3. Agregar nuevas inscripciones si las hay
         if (inscAgregadas.length > 0) {
-          const inscripciones = inscAgregadas.flatMap(i => {
-            if (i._tipo_a === 'fijo') {
-              return i.horarios_paquete.map(h => ({
-                id_actividad: i.id_actividad, id_horario: Number(h.id_horario),
-                cantidad_dias: i.cantidad_dias, tipo_pago: i.tipo_pago,
-                pago: i.pago, permiso_salida: i.permiso_salida, permiso_fotos_redes: i.permiso_fotos_redes,
-                con_profesor: i.con_profesor,
-              }))
-            }
-            return [{
-              id_actividad: i.id_actividad, id_horario: i.id_horario, cantidad_dias: i.cantidad_dias,
-              tipo_pago: i.tipo_pago, pago: i.pago, permiso_salida: i.permiso_salida, permiso_fotos_redes: i.permiso_fotos_redes,
-              con_profesor: i.con_profesor,
-            }]
-          })
-          await clientesApi.addInscripciones(clienteId, { inscripciones })
+          await clientesApi.addInscripciones(clienteId, { inscripciones: armarInscripcionesPayload(inscAgregadas) })
         }
 
         Swal.fire('¡Listo!', 'Cliente actualizado correctamente', 'success')
@@ -333,26 +348,13 @@ export default function FichaInscripcion({
         }
       } else {
         // Crear nuevo cliente
-        const inscripciones = inscAgregadas.flatMap(i => {
-          if (i._tipo_a === 'fijo') {
-            return i.horarios_paquete.map(h => ({
-              id_actividad: i.id_actividad, id_horario: Number(h.id_horario),
-              cantidad_dias: i.cantidad_dias, tipo_pago: i.tipo_pago,
-              pago: i.pago, permiso_salida: i.permiso_salida, permiso_fotos_redes: i.permiso_fotos_redes,
-              con_profesor: i.con_profesor,
-            }))
-          }
-          return [{
-            id_actividad: i.id_actividad, id_horario: i.id_horario, cantidad_dias: i.cantidad_dias,
-            tipo_pago: i.tipo_pago, pago: i.pago, permiso_salida: i.permiso_salida, permiso_fotos_redes: i.permiso_fotos_redes,
-            con_profesor: i.con_profesor,
-          }]
-        })
+        const inscripciones = armarInscripcionesPayload(inscAgregadas)
         const data = await clientesApi.create({
           dni: parseInt(formData.dni, 10), nombre_apellido: formData.apellidoNombre,
           direccion: formData.direccion || undefined, telefono: formData.telefono1 || undefined,
           tel_emergencia: formData.telefonoEmergencia || undefined, fecha_nac: formData.fechaNacimiento || undefined,
           contrasena: String(formData.dni),
+          ...tutorPayload(),
           ficha_medica: fichaData, inscripciones,
         })
         if (templateHuella) {
@@ -432,6 +434,28 @@ export default function FichaInscripcion({
                   {campoErrors.fechaNacimiento && <div className="invalid-feedback">{campoErrors.fechaNacimiento}</div>}
                 </div>
               </div>
+              <p className="fw-semibold mt-4 mb-2">Adulto responsable <span className="text-muted fw-normal small">(solo si es menor)</span></p>
+              <div className="row mb-3">
+                <div className="col-md-5">
+                  <label className="form-label">Apellido y Nombre</label>
+                  <input type="text" className="form-control" name="tutorNombre"
+                    value={formData.tutorNombre} onChange={handleChange} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label">DNI</label>
+                  <input type="number" className={`form-control no-spinner ${campoErrors.tutorDni ? 'is-invalid' : ''}`} name="tutorDni"
+                    value={formData.tutorDni} onChange={handleChange} />
+                  {campoErrors.tutorDni && <div className="invalid-feedback">{campoErrors.tutorDni}</div>}
+                </div>
+                <div className="col-md-3">
+                  <label className="form-label">Parentesco</label>
+                  <input type="text" className="form-control" name="tutorParentesco" list="parentescos"
+                    value={formData.tutorParentesco} onChange={handleChange} />
+                  <datalist id="parentescos">
+                    <option value="Madre" /><option value="Padre" /><option value="Tutor/a" />
+                  </datalist>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -469,7 +493,7 @@ export default function FichaInscripcion({
                           <tr key={i.id_inscripto}>
                             <td>{i.nombre_d}</td>
                             <td>{i.nombre_a}</td>
-                            <td>{i.dia_h && i.hora_h ? `${i.dia_h} ${i.hora_h.slice(0, 5)}` : '—'}</td>
+                            <td>{textoHorarios(i)}</td>
                             <td>{i.cantidad_dias ?? '—'}</td>
                             <td>{i.entradas_restantes != null ? `${i.entradas_restantes}/${i.entradas_totales}` : '—'}</td>
                             <td>

@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { usePerfilCliente } from "../../hooks/usePerfilCliente";
+import { horariosDeInscripcion } from "../../utils/inscripcionHorarios";
 import '../../styles/perfiles.css';
 
 const ORDEN_DIAS = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado']
@@ -24,7 +25,11 @@ export default function HorarioUsuario() {
     </div>
   )
 
-  const inscripciones = perfil?.inscripciones || []
+  // Una fila por horario: una inscripción de 3 días ocupa 3 celdas de la grilla.
+  const inscripciones = (perfil?.inscripciones || []).flatMap(i => {
+    const hs = horariosDeInscripcion(i)
+    return hs.length > 0 ? hs.map(h => ({ ...i, dia_h: h.dia_h, hora_h: String(h.hora_h), profesor: h.profesor ?? i.profesor })) : [i]
+  })
   const nombreDiaHoy = DIAS_JS[new Date().getDay()]
 
   // El botón de reagendar es específico de Musculación (cupos por turno);

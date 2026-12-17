@@ -5,6 +5,7 @@ import { clientesApi, disciplinasApi, accesoApi } from "../../services/api";
 import ModalRenovarSuscripcion from "../../components/admin/ModalRenovarSuscripcion";
 import descargarFichaCliente from "../../utils/descargarFichaCliente";
 import { abrirDialogoAptoMedico, badgeAptoMedico } from "../../utils/aptoMedico";
+import { horariosDeInscripcion, textoHorarios } from "../../utils/inscripcionHorarios";
 import { useHuellaEnrollment } from "../../hooks/useHuellaEnrollment";
 import HuellaModal from "../../components/HuellaModal";
 import "../../styles/Admin.css";
@@ -353,8 +354,8 @@ export default function AlumnoDetalle() {
                       <td>{i.nombre_d}</td>
                       <td>{i.nombre_a}</td>
                       <td>
-                        {i.dia_h && i.hora_h
-                          ? `${i.dia_h} ${i.hora_h.slice(0, 5)}`
+                        {horariosDeInscripcion(i).length > 0
+                          ? textoHorarios(i)
                           : <span className="text-muted">—</span>}
                       </td>
                       <td>{i.cantidad_dias ?? "—"}</td>

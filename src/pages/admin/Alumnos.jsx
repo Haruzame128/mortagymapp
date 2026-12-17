@@ -25,7 +25,8 @@ export default function Alumnos() {
     aptomedico: '',
     cuota: '',
     huella: '',
-    activo: ''
+    activo: '',
+    origen: ''
   })
   const enroll = useHuellaEnrollment()
 
@@ -119,8 +120,14 @@ export default function Alumnos() {
       (filtros.activo === 'activos' && a.activo_c) ||
       (filtros.activo === 'inactivos' && !a.activo_c);
 
-    return cumpleBusqueda && cumpleDisciplina && cumpleFicha && cumpleCuota && cumpleHuella && cumpleActivo;
+    // origen_c: NULL = alta normal; si no, la etiqueta del link público (ej. 'jardin').
+    const cumpleOrigen = !filtros.origen ||
+      (filtros.origen === '__normal' ? !a.origen_c : a.origen_c === filtros.origen);
+
+    return cumpleBusqueda && cumpleDisciplina && cumpleFicha && cumpleCuota && cumpleHuella && cumpleActivo && cumpleOrigen;
   });
+
+  const origenes = [...new Set(alumnos.map(a => a.origen_c).filter(Boolean))].sort();
 
   // ── Paginación ──────────────────────────────────────────────────
   const inicio = (paginaActual - 1) * filasPorPagina;
@@ -168,7 +175,8 @@ export default function Alumnos() {
       aptomedico: '',
       cuota: '',
       huella: '',
-      activo: ''
+      activo: '',
+      origen: ''
     });
     setBusqueda('');
     setPaginaActual(1);
@@ -270,6 +278,21 @@ export default function Alumnos() {
                 <option value="inactivos">Inactivos</option>
               </select>
             </div>
+            <div className="col-md-2">
+              <label className="form-label">Origen</label>
+              <select
+                className="form-control form-control-sm"
+                name="origen"
+                value={filtros.origen}
+                onChange={handleFiltroChange}
+              >
+                <option value="">-- Todos --</option>
+                <option value="__normal">Alta en el gimnasio</option>
+                {origenes.map(o => (
+                  <option key={o} value={o}>Link: {o}</option>
+                ))}
+              </select>
+            </div>
             <div className="col-md-1 d-flex align-items-end">
               <button
                 className="btn btn-sm btn-outline-secondary w-100"
@@ -315,6 +338,12 @@ export default function Alumnos() {
                   <tr key={a.id_cliente} className={!a.activo_c ? 'table-secondary text-muted' : ''}>
                     <td>
                       {a.nomap_c}
+                      {a.origen_c && (
+                        <span className="badge bg-warning-subtle text-warning-emphasis ms-2"
+                          title={`Se inscribió por el link público${a.tutor_nombre_c ? ` — responsable: ${a.tutor_nombre_c}` : ''}`}>
+                          {a.origen_c}
+                        </span>
+                      )}
                       {pendientesRevision.has(String(a.id_cliente)) && (
                         <sup className="text-danger ms-1" title="Falta la revisación médica mensual de Natación">
                           *

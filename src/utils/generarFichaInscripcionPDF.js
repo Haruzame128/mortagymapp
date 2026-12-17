@@ -3,6 +3,7 @@ import autoTable from "jspdf-autotable";
 import logo from "../assets/logo_sf.png";
 import { PREGUNTAS_CLINICA } from "./fichaMedica";
 import { calcularPrecio } from "./preciosDisciplina";
+import { textoHorarios } from "./inscripcionHorarios";
 
 // "YYYY-MM-DD" (o un ISO con hora) a {anio, mes, dia}, sin pasar por Date —
 // new Date("YYYY-MM-DD") lo interpreta como medianoche UTC, y con getters
@@ -45,9 +46,7 @@ export function normalizarInscripcionExistente(i, disciplinas = []) {
   return {
     _label_disciplina: i.nombre_d,
     _label_actividad: i.nombre_a,
-    _label_horario: i.dia_h && i.hora_h
-      ? `${i.dia_h} ${i.hora_h.slice(0, 5)}${i.profesor ? ` — ${i.profesor}` : ""}`
-      : "—",
+    _label_horario: textoHorarios(i, { conProfesor: true }),
     _label_modalidad: i.con_profesor == null ? null : (i.con_profesor ? "Con profesor" : "Sin profesor"),
     cantidad_dias: i.cantidad_dias,
     precio_calculado: precio,
@@ -113,6 +112,27 @@ export default function generarFichaInscripcionPDF({ formData, inscripciones = [
     ],
   });
   y = pdf.lastAutoTable.finalY + 25;
+
+  // ── Adulto responsable (clientes menores) ─────────────────────
+  const tieneTutor = !!formData.tutorNombre;
+  if (tieneTutor) {
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(12);
+    pdf.text("Adulto responsable", margin, y);
+    y += 8;
+    autoTable(pdf, {
+      startY: y,
+      theme: "grid",
+      styles: { fontSize: 9, cellPadding: 5 },
+      margin: { left: margin, right: margin },
+      columnStyles: { 0: { fontStyle: "bold" }, 2: { fontStyle: "bold" } },
+      body: [
+        ["Apellido y Nombre", formData.tutorNombre || "—", "DNI", formData.tutorDni || "—"],
+        ["Parentesco", formData.tutorParentesco || "—", "Teléfono", formData.telefono1 || "—"],
+      ],
+    });
+    y = pdf.lastAutoTable.finalY + 25;
+  }
 
   // ── Plan contratado (formato tipo ficha en papel: campo/valor) ──
   if (inscripciones.length > 0) {
@@ -209,14 +229,24 @@ export default function generarFichaInscripcionPDF({ formData, inscripciones = [
 
   // ── Firmas ────────────────────────────────────────────────────
   const pageHeight = pdf.internal.pageSize.getHeight();
-  if (y > pageHeight - 80) { pdf.addPage(); y = 60; }
+  if (y > pageHeight - 110) { pdf.addPage(); y = 60; }
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(10);
   pdf.text("_____________________________", margin, y);
   pdf.text("_____________________________", 320, y);
   y += 15;
-  pdf.text("Firma del cliente / usuario", margin, y);
-  pdf.text(`Firma responsable ${config?.nombre_gimnasio || "MORTA GYM"}`, 320, y);
+  if (tieneTutor) {
+    // Firma el adulto responsable en nombre del menor.
+    pdf.text("Firma del padre / madre / tutor", margin, y);
+    pdf.text(`Firma responsable ${config?.nombre_gimnasio || "MORTA GYM"}`, 320, y);
+    y += 22;
+    pdf.text(`Aclaración: ${formData.tutorNombre}`, margin, y);
+    y += 15;
+    pdf.text(`DNI: ${formData.tutorDni || "______________"}`, margin, y);
+  } else {
+    pdf.text("Firma del cliente / usuario", margin, y);
+    pdf.text(`Firma responsable ${config?.nombre_gimnasio || "MORTA GYM"}`, 320, y);
+  }
 
   window.open(URL.createObjectURL(pdf.output("blob")), "_blank");
 }

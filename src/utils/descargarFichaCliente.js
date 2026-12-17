@@ -19,6 +19,9 @@ export default async function descargarFichaCliente(cliente) {
     telefono1: cliente.telefono_c || "",
     telefonoEmergencia: cliente.tel_emergencia_c || "",
     fechaNacimiento: cliente.fecha_nac_c ? cliente.fecha_nac_c.slice(0, 10) : "",
+    tutorNombre: cliente.tutor_nombre_c || "",
+    tutorDni: cliente.tutor_dni_c || "",
+    tutorParentesco: cliente.tutor_parentesco_c || "",
     ...mapearFichaDB(cliente.ficha_medica),
   };
 

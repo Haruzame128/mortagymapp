@@ -159,7 +159,7 @@ export default function Dashboard() {
                               <div key={grupo.nombre_a} className="mb-1">
                                 <p className="mb-0 fw-semibold small">{grupo.nombre_a}</p>
                                 {grupo.turnos.map((h) => {
-                                  const lleno = h.cupo_actual >= h.cupo_maximo;
+                                  const lleno = Number(h.cupo_actual) >= Number(h.cupo_maximo);
                                   return (
                                     <div key={h.id_horario} className="small text-muted">
                                       {h.profesor_nombre && <span>{h.profesor_nombre} · </span>}

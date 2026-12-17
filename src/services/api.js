@@ -387,3 +387,9 @@ export const fichaConfigApi = {
   get: () => get('/api/admin/ficha-config'),
   update: (data) => put('/api/admin/ficha-config', data),
 }
+
+// ── Público (sin login) — inscripción por link ────────────────────
+export const publicoApi = {
+  estadoInscripcion: (token) => get(`/api/publico/inscripcion/estado?t=${encodeURIComponent(token || '')}`),
+  inscribir: (data) => post('/api/publico/inscripcion', data),
+}

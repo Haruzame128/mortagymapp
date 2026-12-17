@@ -1,6 +1,7 @@
 import EstadoItem from "../../components/usuario/EstadoItem"
 import CardActividad from "../../components/usuario/CardActividad"
 import { usePerfilCliente } from "../../hooks/usePerfilCliente"
+import { horariosDeInscripcion } from "../../utils/inscripcionHorarios"
 import '../../styles/perfiles.css'
 
 const formatFechaCorta = (isoString) => {
@@ -46,8 +47,8 @@ export default function ActividadUsuario() {
                     })() : null,
                 }
             }
-            if (i.dia_h && i.hora_h) {
-                acc[key].horarios.push(`${i.dia_h} ${i.hora_h.slice(0, 5)}hs`)
+            for (const h of horariosDeInscripcion(i)) {
+                acc[key].horarios.push(`${h.dia_h} ${String(h.hora_h).slice(0, 5)}hs`)
             }
             return acc
         }, {})

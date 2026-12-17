@@ -118,7 +118,7 @@ export default function Reagendar() {
                                 if (!h) return <td key={`${dia}-${hora}`}>-</td>
 
                                 const esMio = h.es_mi_reserva === true || h.es_mi_reserva === 'true'
-                                const lleno = h.cupo_actual >= h.cupo_maximo
+                                const lleno = Number(h.cupo_actual) >= Number(h.cupo_maximo)
                                 const seleccionado = turnoSeleccionado?.id_horario === h.id_horario
 
                                 let clase = 'disponible'

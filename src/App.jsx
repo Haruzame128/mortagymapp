@@ -72,6 +72,7 @@ import MatriculasRecepcion from './pages/admin/Matriculas'
 
 /* Kiosko (pantalla del molinete de entrada) */
 import IngresoKiosko from './pages/kiosko/Ingreso'
+import InscripcionPublica from './pages/InscripcionPublica'
 
 import './App.css'
 
@@ -96,6 +97,16 @@ function AppContent() {
     return (
       <Routes>
         <Route path="/kiosko/ingreso" element={<IngresoKiosko />} />
+      </Routes>
+    )
+  }
+
+  // Inscripción pública por link (sin login, sin header/menú): solo se llega
+  // con el link que tiene el token.
+  if (location.pathname === '/inscripcion') {
+    return (
+      <Routes>
+        <Route path="/inscripcion" element={<InscripcionPublica />} />
       </Routes>
     )
   }

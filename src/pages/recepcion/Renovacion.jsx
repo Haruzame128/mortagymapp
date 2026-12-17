@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import Swal from "sweetalert2";
 import { clientesApi } from "../../services/api";
 import ModalRenovarSuscripcion from "../../components/admin/ModalRenovarSuscripcion";
+import { horariosDeInscripcion, textoHorarios } from "../../utils/inscripcionHorarios";
 import "../../styles/perfiles.css";
 
 export default function Renovacion() {
@@ -133,8 +134,8 @@ export default function Renovacion() {
                         <td>{i.nombre_d}</td>
                         <td>{i.nombre_a}</td>
                         <td>
-                          {i.dia_h && i.hora_h
-                            ? `${i.dia_h} ${i.hora_h.slice(0, 5)}`
+                          {horariosDeInscripcion(i).length > 0
+                            ? textoHorarios(i)
                             : <span className="text-muted">—</span>}
                         </td>
                         <td>{i.cantidad_dias ?? "—"}</td>
