@@ -198,10 +198,15 @@ export default function SueldoDetalle() {
           : [];
 
         return (
-          <div className="card admin-card mb-3" key={c.id_disciplina}>
+          <div className="card admin-card mb-3" key={c.id_contrato ?? c.id_disciplina}>
             <div className="card-body">
               <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <h5 className="card-title mb-0">{c.disciplina}</h5>
+                <h5 className="card-title mb-0">
+                  {c.disciplina}
+                  {c.desde && c.hasta && (
+                    <small className="text-muted ms-2">({c.desde} al {c.hasta})</small>
+                  )}
+                </h5>
                 <span className="badge bg-info text-dark">{formatoModalidad(c)}</span>
               </div>
               <p className="mb-3">
