@@ -54,7 +54,15 @@ export default function TablaSueldos({ sueldos, onPagar, desde, hasta }) {
                   >
                     <i className="ri-eye-line"></i>
                   </button>
-                  {sueldo.estado === "Pendiente" ? (
+                  {sueldo.estado === "Pendiente" && !(Number(sueldo.monto) > 0) ? (
+                    <button
+                      className="btn btn-outline-secondary"
+                      disabled
+                      title="No hay monto para pagar en este período"
+                    >
+                      $0
+                    </button>
+                  ) : sueldo.estado === "Pendiente" ? (
                     <button
                       className="btn btn-success"
                       onClick={() => onPagar(sueldo)}

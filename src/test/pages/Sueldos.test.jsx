@@ -145,8 +145,8 @@ describe("Sueldos", () => {
     resolver([]);
   });
 
-  // BUG documentado: el boton Pagar se ofrece con monto 0 pero la API rechaza (!monto => 400).
-  it.fails("no ofrece pagar un sueldo de monto 0", async () => {
+  // La API rechaza pagar un sueldo calculado en $0: la tabla no ofrece el botón.
+  it("no ofrece pagar un sueldo de monto 0", async () => {
     sueldosApi.getSueldos.mockResolvedValue([{ ...SUELDOS[1], monto: 0 }]);
     renderPage();
     await screen.findByText("Carlos");
