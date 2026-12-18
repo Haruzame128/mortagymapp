@@ -73,7 +73,6 @@ export default function ModalHorariosActividad({ isOpen, onClose, actividad, pue
             dia: h.dia_h,
             hora: h.hora_h?.slice(0, 5),
             cupo_maximo: Number(h.cupo_maximo),
-            cupo_actual: Number(h.cupo_actual),
             id_profesor: h.id_profesor ? Number(h.id_profesor) : null,
           })
         )

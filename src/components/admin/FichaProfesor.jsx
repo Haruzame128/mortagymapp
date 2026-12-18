@@ -205,7 +205,6 @@ export default function FichaProfesor({ onSubmit, profesorId }) {
           dia: h.dia_h,
           hora: h.hora_h?.slice(0, 5),
           cupo_maximo: Number(h.cupo_maximo),
-          cupo_actual: Number(h.cupo_actual),
           id_profesor: Number(profesorId),
         });
       }),
@@ -234,7 +233,6 @@ export default function FichaProfesor({ onSubmit, profesorId }) {
           dia: h.dia_h,
           hora: h.hora_h?.slice(0, 5),
           cupo_maximo: Number(h.cupo_maximo),
-          cupo_actual: Number(h.cupo_actual),
           id_profesor: null,
         }),
       ),
