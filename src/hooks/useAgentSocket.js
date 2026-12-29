@@ -11,6 +11,7 @@ const RECONNECT_MS = 2000;
 export function useAgentSocket() {
   const [conectado, setConectado] = useState(false); // WebSocket al agente
   const [lectorListo, setLectorListo] = useState(false); // lector conectado
+  const [molineteListo, setMolineteListo] = useState(false); // puerto del molinete (y llaveros)
   const [ultimoResultado, setUltimoResultado] = useState(null);
 
   const wsRef = useRef(null);
@@ -30,6 +31,7 @@ export function useAgentSocket() {
       ws.onclose = () => {
         setConectado(false);
         setLectorListo(false);
+        setMolineteListo(false);
         if (!desmontado) {
           reconnectTimerRef.current = setTimeout(conectar, RECONNECT_MS);
         }
@@ -45,7 +47,10 @@ export function useAgentSocket() {
           return;
         }
 
-        if (msg.type === "init") setLectorListo(!!msg.connected);
+        if (msg.type === "init") {
+          setLectorListo(!!msg.connected);
+          setMolineteListo(msg.molinete === "conectado");
+        } else if (msg.type === "molinete") setMolineteListo(msg.estado === "conectado");
         else if (msg.type === "connected") setLectorListo(true);
         else if (msg.type === "disconnected" || msg.type === "deviceMissing") setLectorListo(false);
         else if (msg.type === "accessResult") setUltimoResultado(msg);
@@ -61,5 +66,5 @@ export function useAgentSocket() {
     };
   }, []);
 
-  return { conectado, lectorListo, ultimoResultado, limpiarResultado };
+  return { conectado, lectorListo, molineteListo, ultimoResultado, limpiarResultado };
 }

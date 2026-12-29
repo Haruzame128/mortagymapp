@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useHuellaEnrollment } from '../../hooks/useHuellaEnrollment'
 import HuellaModal from '../HuellaModal'
+import { sincronizarAgente } from '../../services/agente'
 import Swal from "sweetalert2";
 import { clientesApi, disciplinasApi, actividadesApi, horariosApi, fichaConfigApi } from '../../services/api'
 import generarFichaInscripcionPDF, { normalizarInscripcionExistente } from '../../utils/generarFichaInscripcionPDF'
@@ -333,6 +334,7 @@ export default function FichaInscripcion({
         // 2b. Si se capturó una huella nueva, agregarla (no reemplaza las anteriores)
         if (templateHuella) {
           await clientesApi.addHuella(clienteId, templateHuella)
+          sincronizarAgente()
         }
 
         // 3. Agregar nuevas inscripciones si las hay
@@ -359,6 +361,7 @@ export default function FichaInscripcion({
         })
         if (templateHuella) {
           await clientesApi.addHuella(data.id_cliente, templateHuella)
+          sincronizarAgente()
         }
         Swal.fire('¡Listo!', `Cliente ${data.nombre_apellido} guardado`, 'success')
         await emitirFicha(inscAgregadas)

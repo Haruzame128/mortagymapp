@@ -8,6 +8,7 @@ import { abrirDialogoAptoMedico, badgeAptoMedico } from "../../utils/aptoMedico"
 import { horariosDeInscripcion, textoHorarios } from "../../utils/inscripcionHorarios";
 import { useHuellaEnrollment } from "../../hooks/useHuellaEnrollment";
 import HuellaModal from "../../components/HuellaModal";
+import { capturarLlave, sincronizarAgente } from "../../services/agente";
 import "../../styles/Admin.css";
 
 export default function AlumnoDetalle() {
@@ -52,6 +53,7 @@ export default function AlumnoDetalle() {
     if (enroll.status === "done" && enroll.template) {
       clientesApi.addHuella(id, enroll.template)
         .then(() => {
+          sincronizarAgente();
           Swal.fire("¡Listo!", "Huella registrada correctamente", "success");
           setModalHuella(false);
           cargarHuellas();
@@ -93,7 +95,7 @@ export default function AlumnoDetalle() {
     }).then((result) => {
       if (!result.isConfirmed) return;
       clientesApi.removeHuella(id, h.id_huella)
-        .then(cargarHuellas)
+        .then(() => { sincronizarAgente(); cargarHuellas(); })
         .catch((err) => Swal.fire("Error", err.message, "error"));
     });
   };
@@ -124,6 +126,50 @@ export default function AlumnoDetalle() {
     } catch (err) {
       Swal.fire("Error", err.message, "error");
     }
+  };
+
+  const guardarLlave = async (llave) => {
+    try {
+      await clientesApi.setLlave(id, llave);
+      Swal.fire("¡Listo!", llave ? "Llave asignada correctamente" : "Llave quitada", "success");
+      cargarAlumno();
+    } catch (err) {
+      Swal.fire("Error", err.message, "error");
+    }
+  };
+
+  // El agente devuelve el código de la próxima llave que pase por el molinete.
+  const handleAsignarLlave = async () => {
+    const control = new AbortController();
+    Swal.fire({
+      title: "Acercá la llave al molinete",
+      text: `Se va a asignar a ${alumno.nomap_c} la próxima llave que se lea.`,
+      showConfirmButton: false,
+      showCancelButton: true,
+      cancelButtonText: "Cancelar",
+      allowOutsideClick: false,
+      willClose: () => control.abort(),
+    });
+    try {
+      const llave = await capturarLlave(control.signal);
+      await guardarLlave(llave);
+    } catch (err) {
+      if (control.signal.aborted) return;
+      Swal.fire("No se pudo leer la llave", err.message, "warning");
+    }
+  };
+
+  const handleQuitarLlave = async () => {
+    const { isConfirmed } = await Swal.fire({
+      title: "¿Quitar la llave?",
+      text: "Deja de abrir el molinete y queda libre para otro socio.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dc3545",
+      confirmButtonText: "Sí, quitar",
+      cancelButtonText: "Cancelar",
+    });
+    if (isConfirmed) guardarLlave(null);
   };
 
   const abrirRenovar = (insc) => {
@@ -287,7 +333,7 @@ export default function AlumnoDetalle() {
         </div>
       </div>
 
-      {/* ACCESOS — huellas (varias, por si una no lee bien) y PIN alternativo */}
+      {/* ACCESOS — huellas (varias, por si una no lee bien), llave y PIN alternativo */}
       <div className="card admin-card mb-4">
         <div className="card-body">
           <h6 className="fw-bold mb-3">Accesos (molinete)</h6>
@@ -317,6 +363,23 @@ export default function AlumnoDetalle() {
           ) : (
             <p className="text-muted small mb-3">Sin huellas registradas todavía.</p>
           )}
+
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+              <small className="text-muted d-block">Llave (llavero)</small>
+              {alumno.llave_acceso_c || <span className="text-muted">Sin asignar</span>}
+            </div>
+            <div className="d-flex gap-2">
+              <button className="btn btn-sm btn-outline-secondary" onClick={handleAsignarLlave}>
+                <i className="ri-key-2-line"></i> {alumno.llave_acceso_c ? "Cambiar llave" : "Asignar llave"}
+              </button>
+              {alumno.llave_acceso_c && (
+                <button className="btn btn-sm btn-outline-danger" onClick={handleQuitarLlave} title="Quitar llave">
+                  <i className="ri-delete-bin-line"></i>
+                </button>
+              )}
+            </div>
+          </div>
 
           <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>

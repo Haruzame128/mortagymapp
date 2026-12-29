@@ -123,6 +123,7 @@ export const clientesApi = {
     post(`/api/admin/clientes/${id}/huellas`, { template_huella, etiqueta }),
   removeHuella: (id, idHuella) => del(`/api/admin/clientes/${id}/huellas/${idHuella}`),
   setPin: (id, pin) => put(`/api/admin/clientes/${id}/pin`, { pin }),
+  setLlave: (id, llave) => put(`/api/admin/clientes/${id}/llave`, { llave }),
   addInscripciones: (id, data) =>
     post(`/api/admin/clientes/${id}/inscripciones`, data),
   renovarInscripcion: (id, idInscripcion, data) =>

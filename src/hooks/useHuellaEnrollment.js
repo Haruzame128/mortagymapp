@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { AGENT } from "../services/agente";
 
-const AGENT = "http://localhost:3001";
 const POLL_MS = 500;
 
 export function useHuellaEnrollment() {
@@ -62,11 +62,9 @@ export function useHuellaEnrollment() {
         await new Promise((r) => setTimeout(r, 300));
       }
 
-      // Cancelar enroll e identificación activos
+      // Cancelar un enroll que haya quedado abierto. La identificación no se
+      // toca: el agente libera solo este lector y el molinete sigue andando.
       await fetch(`${AGENT}/api/enroll/cancel`, { method: "POST" }).catch(
-        () => {},
-      );
-      await fetch(`${AGENT}/api/identify/stop`, { method: "POST" }).catch(
         () => {},
       );
       await new Promise((r) => setTimeout(r, 800));
@@ -154,7 +152,7 @@ export function useHuellaEnrollment() {
             }
           } else if (s.status === "error") {
             setStatus("error");
-            setError(s.step?.error || "Error en el registro");
+            setError(s.error || "Error en el registro");
             stopPolling();
           }
         } catch {

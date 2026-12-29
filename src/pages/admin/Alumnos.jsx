@@ -7,6 +7,7 @@ import { abrirDialogoAptoMedico, badgeAptoMedico } from "../../utils/aptoMedico"
 import "../../styles/Admin.css";
 import { useHuellaEnrollment } from '../../hooks/useHuellaEnrollment'
 import HuellaModal from '../../components/HuellaModal'
+import { sincronizarAgente } from '../../services/agente'
 
 export default function Alumnos() {
   const navigate = useNavigate();
@@ -55,6 +56,7 @@ export default function Alumnos() {
     if (enroll.status === 'done' && enroll.template && clienteHuella) {
       clientesApi.addHuella(clienteHuella.id_cliente, enroll.template)
         .then(() => {
+          sincronizarAgente()
           Swal.fire('¡Listo!', 'Huella registrada correctamente', 'success')
           setModalHuella(false)
           setClienteHuella(null)
